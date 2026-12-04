@@ -24,21 +24,120 @@ public class MainActivity extends Activity {
  int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
  int ink(){return dark()?0xffeeeeee:0xff202020;}
  boolean dark(){return (getResources().getConfiguration().uiMode&48)==32;}
- int bg(){return dark()?0xff171717:0xffffffff;}
+ int bg(){return dark()?0xff202921:0xfffffaf0;}
  void link(LinearLayout parent,String name,Runnable action){TextView t=new TextView(this);t.setText(name);t.setTextSize(14);t.setTextColor(ink());t.setGravity(17);t.setPadding(dp(10),dp(14),dp(10),dp(14));parent.addView(t,new LinearLayout.LayoutParams(-2,-2));t.setOnClickListener(v->action.run());}
  void rule(){View v=new View(this);v.setBackgroundColor(dark()?0xff383838:0xffe8e8e8);root.addView(v,new LinearLayout.LayoutParams(-1,dp(1)));}
  double[] sums(int m){double[] z=new double[4];JSONArray a=rows(m);for(int i=0;i<a.length();i++){JSONObject o=a.optJSONObject(i);if(o!=null){String[] keys={"k","p","c","f"};for(int j=0;j<4;j++)z[j]+=o.optDouble(keys[j],0);}}return z;}
  String nutrition(double[] z){return fmt(z[0])+" kcal · 단백질 "+fmt(z[1])+"g · 탄수화물 "+fmt(z[2])+"g · 지방 "+fmt(z[3])+"g";}
- void render(){int oldY=currentScroll==null?0:currentScroll.getScrollY();LinearLayout shell=new LinearLayout(this);shell.setOrientation(1);shell.setBackgroundColor(bg());ScrollView scroll=new ScrollView(this);currentScroll=scroll;root=new LinearLayout(this);root.setOrientation(1);root.setPadding(dp(20),dp(12),dp(20),dp(20));scroll.addView(root);shell.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));LinearLayout nav=new LinearLayout(this);String[] tabs={"식단","식단 만들기","기록","설정"};for(int i=0;i<4;i++){final int t=i;TextView v=new TextView(this);v.setText(tabs[i]);v.setTextColor(ink());v.setTextSize(13);v.setGravity(17);v.setPadding(0,dp(18),0,dp(18));if(tab==i)v.setTypeface(null,1);nav.addView(v,new LinearLayout.LayoutParams(0,-2,1));v.setOnClickListener(w->{tab=t;currentScroll=null;render();});}shell.addView(nav);setContentView(shell);scroll.post(()->scroll.scrollTo(0,oldY));label("myMEAL",26).setTypeface(null,1);
+ void render(){int oldY=currentScroll==null?0:currentScroll.getScrollY();LinearLayout shell=new LinearLayout(this);shell.setOrientation(1);shell.setBackgroundColor(bg());
+ if(android.os.Build.VERSION.SDK_INT>=30){
+    getWindow().setDecorFitsSystemWindows(false);
+    shell.setOnApplyWindowInsetsListener((view,insets)->{
+        android.graphics.Insets bars=insets.getInsets(android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout() | android.view.WindowInsets.Type.ime());
+        view.setPadding(bars.left,bars.top,bars.right,bars.bottom);
+        return insets;
+    });
+ }else shell.setFitsSystemWindows(true);
+ ScrollView scroll=new ScrollView(this);currentScroll=scroll;root=new LinearLayout(this);root.setOrientation(1);root.setPadding(dp(20),dp(12),dp(20),dp(20));scroll.addView(root);shell.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));LinearLayout nav=new LinearLayout(this);String[] tabs={"식단","냉장고","기록","설정"};for(int i=0;i<4;i++){final int t=i;TextView v=new TextView(this);v.setText(tabs[i]);v.setTextColor(ink());v.setTextSize(13);v.setGravity(17);v.setPadding(0,dp(18),0,dp(18));if(tab==i){v.setTypeface(null,1);v.setBackgroundColor(dark()?0xff40563e:0xffdeedcd);}nav.addView(v,new LinearLayout.LayoutParams(0,-2,1));v.setOnClickListener(w->{tab=t;currentScroll=null;render();});}shell.addView(nav);setContentView(shell);scroll.post(()->scroll.scrollTo(0,oldY));header();
  if(tab==3){label("설정",22);button("영양 목표 설정",()->goals());button("백업 내보내기",()->backup(false));button("백업 복원",()->backup(true));button("Notion 연결 설정",this::configureNotion);return;}
- if(tab==1){label("식단 만들기",22);label("보유 재료로 계획을 구성하거나 직접 편집하세요.",14);button("재료 선택",()->ingredients());for(int m=0;m<4;m++){final int meal=m;button(meals[m]+" 계획 편집",()->planEdit(meal));}return;}
+ if(tab==1){pantry();for(int m=0;m<4;m++){final int meal=m;button(meals[m]+" 계획 편집",()->planEdit(meal));}return;}
  LinearLayout date=new LinearLayout(this);link(date,"‹",()->{day=day.minusDays(1);render();});TextView dt=new TextView(this);dt.setText(day.toString());dt.setTextColor(ink());dt.setGravity(17);date.addView(dt,new LinearLayout.LayoutParams(0,dp(48),1));dt.setOnClickListener(v->new DatePickerDialog(this,(w,y,mo,d)->{day=LocalDate.of(y,mo+1,d);render();},day.getYear(),day.getMonthValue()-1,day.getDayOfMonth()).show());link(date,"›",()->{day=day.plusDays(1);render();});root.addView(date);rule();
- if(tab==2){double[] z=new double[4];for(int m=0;m<4;m++){double[] q=sums(m);for(int j=0;j<4;j++)z[j]+=q[j];}label("오늘의 실제 섭취",22);label(nutrition(z),16);label("남은 목표: "+fmt(Math.max(0,db.getFloat("goal_k",2000)-z[0]))+" kcal · 단백질 "+fmt(Math.max(0,db.getFloat("goal_p",150)-z[1]))+"g",14);button("최근 7일 통계",()->weekly());button("선택한 날짜를 Notion에 보내기",this::exportToNotion);}
+ if(tab==2){double[] z=new double[4];for(int m=0;m<4;m++){double[] q=sums(m);for(int j=0;j<4;j++)z[j]+=q[j];}label("섭취 기록",22);review(z);label(nutrition(z),16);label("남은 목표: "+fmt(Math.max(0,db.getFloat("goal_k",2000)-z[0]))+" kcal · 단백질 "+fmt(Math.max(0,db.getFloat("goal_p",150)-z[1]))+"g",14);button("최근 7일 통계",()->weekly());button("선택한 날짜를 Notion에 보내기",this::exportToNotion);}
  for(int m:new int[]{0,1,3,2}){final int meal=m;JSONArray arr=rows(m);if(m==2&&!snack&&arr.length()==0&&tab==0)continue;label(meals[m],22).setTypeface(null,1);
- if(tab==0)for(String plan:activePlan(m)){String[] x=plan.split("\\|");if(x.length!=6)continue;int found=-1;for(int j=0;j<arr.length();j++){JSONObject o=arr.optJSONObject(j);if(o!=null&&x[0].equals(o.optString("planName"))){found=j;break;}}final int idx=found;JSONObject actual=idx<0?null:arr.optJSONObject(idx);LinearLayout line=new LinearLayout(this);CheckBox check=new CheckBox(this);check.setTextColor(ink());check.setText(actual==null?x[0]+"  "+x[1]+"g":actual.optString("name")+"  "+fmt(actual.optDouble("g"))+"g");check.setChecked(idx>=0);line.addView(check,new LinearLayout.LayoutParams(0,-2,1));link(line,"⋯",()->new AlertDialog.Builder(this).setItems(new String[]{"섭취량 수정","대체 음식"},(d,w)->{if(w==1)chooseFood(meal,idx,x[0]);else if(idx<0)edit(meal,-1,x,x[0]);else editExisting(meal,idx);}).show());root.addView(line);check.setOnCheckedChangeListener((v,on)->{JSONArray a=rows(meal);if(on){double g=Double.parseDouble(x[1]);JSONObject o=food(x[0],g,Double.parseDouble(x[2])*g/100,Double.parseDouble(x[3])*g/100,Double.parseDouble(x[4])*g/100,Double.parseDouble(x[5])*g/100);try{o.put("planName",x[0]);}catch(Exception e){return;}a.put(o);}else if(idx>=0)a.remove(idx);save(meal,a);});}
- for(int j=0;j<arr.length();j++){final int idx=j;JSONObject o=arr.optJSONObject(j);if(o==null)continue;boolean linked=false;for(String p:activePlan(m))if(p.split("\\|")[0].equals(o.optString("planName")))linked=true;if(tab==0&&linked)continue;LinearLayout line=new LinearLayout(this);link(line,"✓ "+o.optString("name")+" "+fmt(o.optDouble("g"))+"g",()->editExisting(meal,idx));link(line,"삭제",()->{JSONArray a=rows(meal);a.remove(idx);save(meal,a);});root.addView(line);}
+ if(tab==0)for(String plan:activePlan(m)){String[] x=plan.split("\\|");if(x.length!=6)continue;int found=-1;for(int j=0;j<arr.length();j++){JSONObject o=arr.optJSONObject(j);if(o!=null&&x[0].equals(o.optString("planName"))){found=j;break;}}final int idx=found;JSONObject actual=idx<0?null:arr.optJSONObject(idx);LinearLayout line=new LinearLayout(this);CheckBox check=new CheckBox(this);check.setTextColor(ink());String foodLabel=actual==null?x[0]+"  "+x[1]+"g":actual.optString("name")+"  "+fmt(actual.optDouble("g"))+"g";check.setContentDescription(foodLabel+" 섭취 체크");check.setChecked(idx>=0);line.addView(check);TextView name=new TextView(this);name.setText(foodLabel);name.setTextColor(ink());name.setGravity(19);name.setMinHeight(dp(48));line.addView(name,new LinearLayout.LayoutParams(0,-2,1));name.setOnClickListener(v->details(actual,x));link(line,"⋯",()->new AlertDialog.Builder(this).setItems(new String[]{"섭취량 수정","대체 음식"},(d,w)->{if(w==1)chooseFood(meal,idx,x[0]);else if(idx<0)edit(meal,-1,x,x[0]);else editExisting(meal,idx);}).show());root.addView(line);check.setOnCheckedChangeListener((v,on)->{JSONArray a=rows(meal);if(on){double g=Double.parseDouble(x[1]);JSONObject o=food(x[0],g,Double.parseDouble(x[2])*g/100,Double.parseDouble(x[3])*g/100,Double.parseDouble(x[4])*g/100,Double.parseDouble(x[5])*g/100);try{o.put("planName",x[0]);}catch(Exception e){return;}a.put(o);}else if(idx>=0)a.remove(idx);save(meal,a);});}
+ for(int j=0;j<arr.length();j++){final int idx=j;JSONObject o=arr.optJSONObject(j);if(o==null)continue;boolean linked=false;for(String p:activePlan(m))if(p.split("\\|")[0].equals(o.optString("planName")))linked=true;if(tab==0&&linked)continue;LinearLayout line=new LinearLayout(this);link(line,"✓ "+o.optString("name")+" "+fmt(o.optDouble("g"))+"g",()->details(o,null));link(line,"수정",()->editExisting(meal,idx));link(line,"삭제",()->{JSONArray a=rows(meal);a.remove(idx);save(meal,a);});root.addView(line);}
  LinearLayout actions=new LinearLayout(this);link(actions,expanded[m]?"영양정보 접기":"영양정보 자세히 보기",()->{expanded[meal]=!expanded[meal];render();});link(actions,"+ 음식 기록",()->chooseFood(meal,-1,null));root.addView(actions);if(expanded[m]||tab==2)label("실제 섭취: "+nutrition(sums(m)),14);rule();}
  if(tab==0&&!snack)button("+ 간식 표시",()->{snack=true;render();});}
+ void header() {
+    LinearLayout banner = new LinearLayout(this);
+    banner.setGravity(19);
+    banner.setPadding(dp(16), dp(4), dp(8), dp(4));
+    android.graphics.drawable.GradientDrawable shape = new android.graphics.drawable.GradientDrawable();
+    shape.setCornerRadius(dp(22));
+    shape.setColor(dark() ? 0xff334736 : 0xffe5efd7);
+    banner.setBackground(shape);
+    TextView title = new TextView(this);
+    title.setText("myMEAL");
+    title.setTextSize(30);
+    title.setTextColor(ink());
+    title.setTypeface(android.graphics.Typeface.SERIF, 1);
+    banner.addView(title, new LinearLayout.LayoutParams(0,-2,1));
+    ImageView carrot = new ImageView(this);
+    carrot.setImageResource(R.drawable.garden);
+    banner.addView(carrot,new LinearLayout.LayoutParams(dp(84),dp(72)));
+    root.addView(banner);
+ }
+
+ void details(JSONObject item, String[] plan) {
+    double grams = item == null ? Double.parseDouble(plan[1]) : item.optDouble("g");
+    double[] values = new double[4];
+    String[] keys = {"k","p","c","f"};
+    for(int i=0;i<4;i++) values[i] = item == null ? Double.parseDouble(plan[i+2])*grams/100 : item.optDouble(keys[i]);
+    new AlertDialog.Builder(this).setTitle(item == null ? plan[0] : item.optString("name"))
+        .setMessage(fmt(grams)+"g 기준 · 추정 영양값\n\n"+nutrition(values).replace(" · ","\n"))
+        .setPositiveButton("닫기",null).show();
+ }
+
+ SharedPreferences journal(){return getSharedPreferences("garden", MODE_PRIVATE);}
+
+ void pantry(){
+    label("내 냉장고",22);
+    String saved = journal().getString("pantry","");
+    EditText input = new EditText(this);
+    input.setHint("재료를 쉼표로 구분해 넣으세요");
+    input.setText(saved);
+    root.addView(input);
+    button("저장하고 식단 추천받기",()->{
+        java.util.LinkedHashSet<String> items = new java.util.LinkedHashSet<>();
+        for(String raw:input.getText().toString().split("[,，\n]")) if(!raw.trim().isEmpty()) items.add(raw.trim());
+        journal().edit().putString("pantry",String.join(", ",items)).apply();
+        if(items.isEmpty()){render();return;}
+        java.util.List<String> ingredients = new java.util.ArrayList<>(items);
+        int offset = Math.floorMod(journal().getInt("rotation",0),ingredients.size());
+        java.util.Collections.rotate(ingredients,-offset);
+        String[] dishes={"한 그릇 식단","곁들임 식단","간단 식단"};
+        StringBuilder suggestion=new StringBuilder();
+        for(int i=0;i<3;i++){
+            String first=ingredients.get(i%ingredients.size());
+            suggestion.append(new String[]{"아침","점심","저녁"}[i]).append(" · ").append(first);
+            if(ingredients.size()>1) suggestion.append(" + ").append(ingredients.get((i+1)%ingredients.size()));
+            suggestion.append(" ").append(dishes[(i+offset)%3]).append("\n");
+        }
+        journal().edit().putInt("rotation",offset+1).putString("suggestion",suggestion.toString()).apply();
+        render();
+    });
+    if(!saved.isEmpty()) label(journal().getString("suggestion",""),16);
+    button("기본 재료로 끼니 계획에 적용",this::ingredients);
+ }
+
+ void review(double[] sums){
+    String key="note_"+day;
+    int mealsRecorded=0;
+    for(int i=0;i<4;i++) if(rows(i).length()>0) mealsRecorded++;
+    String progress="기록한 끼니 "+mealsRecorded+"개 · 열량 목표 대비 "+
+            Math.round(100*sums[0]/db.getFloat("goal_k",2000))+"%";
+    label(progress,16);
+    String note=journal().getString(key,"");
+    if(!note.isEmpty()) label(note,16);
+    button("오늘 힘들었던 점 기록",()->{
+        EditText input=new EditText(this);
+        input.setHint("예: 야근으로 저녁 준비가 힘들었어요");
+        input.setText(note);
+        new AlertDialog.Builder(this).setTitle(day+" 회고").setView(input)
+            .setNegativeButton("취소",null).setPositiveButton("저장",(d,w)->{
+                journal().edit().putString(key,input.getText().toString().trim()).apply();render();
+            }).show();
+    });
+    button("ChatGPT에 개선점 물어보기",()->{
+        String prompt=day+" 식단 기록: "+progress+"\n"+nutrition(sums)+"\n힘들었던 점: "+note+"\n내일 시도할 작은 개선점 두 가지를 제안해줘.";
+        new AlertDialog.Builder(this).setTitle("공유할 내용").setMessage(prompt)
+            .setNegativeButton("취소",null).setPositiveButton("공유 앱 선택",(d,w)->{
+                android.content.Intent share=new android.content.Intent(android.content.Intent.ACTION_SEND);
+                share.setType("text/plain");share.putExtra(android.content.Intent.EXTRA_TEXT,prompt);
+                startActivity(android.content.Intent.createChooser(share,"ChatGPT로 공유"));
+            }).show();
+    });
+ }
  void editExisting(int m,int idx){JSONObject o=rows(m).optJSONObject(idx);if(o==null)return;double g=o.optDouble("g",100),scale=100/g;edit(m,idx,new String[]{o.optString("name"),""+g,""+o.optDouble("k")*scale,""+o.optDouble("p")*scale,""+o.optDouble("c")*scale,""+o.optDouble("f")*scale});}
  String[] catalog(){java.util.LinkedHashMap<String,String> map=new java.util.LinkedHashMap<>();for(String[] meal:plans)for(String p:meal)map.put(p.split("\\|")[0],p);map.put("돼지 앞다리살","돼지 앞다리살|150|170|20|0|10");return map.values().toArray(new String[0]);}
  void chooseFood(int m,int idx,String planName){String[] foods=catalog(),names=new String[foods.length+1];for(int i=0;i<foods.length;i++)names[i]=foods[i].split("\\|")[0];names[foods.length]="직접 입력";new AlertDialog.Builder(this).setTitle("음식 선택 (영양값 추정)").setItems(names,(d,w)->edit(m,idx,w==foods.length?new String[]{"","100","","","",""}:foods[w].split("\\|"),planName)).show();}
