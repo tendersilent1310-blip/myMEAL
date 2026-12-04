@@ -107,7 +107,36 @@ public class MainActivity extends Activity {
         render();
     });
     if(!saved.isEmpty()) label(journal().getString("suggestion",""),16);
-    button("기본 재료로 끼니 계획에 적용",this::ingredients);
+    if(!saved.isEmpty()) button("추천 재료를 세 끼 계획에 적용",()->applyPantry(saved));
+    button("기본 음식 목록에서 고르기",this::ingredients);
+ }
+
+ void applyPantry(String saved) {
+    java.util.LinkedHashMap<String,String> known = new java.util.LinkedHashMap<>();
+    for(String recipe:catalog()) known.put(recipe.substring(0,recipe.indexOf('|')),recipe);
+    for(int meal=0;meal<4;meal++) for(String recipe:activePlan(meal))
+        known.put(recipe.substring(0,recipe.indexOf('|')),recipe);
+    java.util.List<String> items = new java.util.ArrayList<>(java.util.Arrays.asList(saved.split(", ")));
+    for(String name:items) if(!known.containsKey(name)){
+        new AlertDialog.Builder(this).setTitle(name+" 영양값이 필요해요")
+            .setMessage("끼니 계획 편집에서 이 재료의 중량과 영양 정보를 먼저 등록해 주세요.")
+            .setPositiveButton("닫기",null).show();
+        return;
+    }
+    java.util.Collections.rotate(items,-Math.floorMod(journal().getInt("rotation",1)-1,items.size()));
+    new AlertDialog.Builder(this).setTitle("세 끼 계획 바꾸기")
+        .setMessage(journal().getString("suggestion","")+"\n기존 아침·점심·저녁 계획을 교체할까요?")
+        .setNegativeButton("취소",null).setPositiveButton("적용",(dialog,which)->{
+            SharedPreferences.Editor changes=db.edit();
+            int[] meals={0,1,3};
+            for(int i=0;i<3;i++){
+                String plan=known.get(items.get(i%items.size()));
+                if(items.size()>1) plan+="\n"+known.get(items.get((i+1)%items.size()));
+                changes.putString("plan_"+meals[i],plan);
+            }
+            changes.apply();
+            tab=0;currentScroll=null;render();
+        }).show();
  }
 
  void review(double[] sums){
@@ -131,7 +160,11 @@ public class MainActivity extends Activity {
     button("ChatGPT에 개선점 물어보기",()->{
         String prompt=day+" 식단 기록: "+progress+"\n"+nutrition(sums)+"\n힘들었던 점: "+note+"\n내일 시도할 작은 개선점 두 가지를 제안해줘.";
         new AlertDialog.Builder(this).setTitle("공유할 내용").setMessage(prompt)
-            .setNegativeButton("취소",null).setPositiveButton("공유 앱 선택",(d,w)->{
+            .setNeutralButton("복사",(d,w)->{
+                android.content.ClipboardManager clipboard=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("식단 상담",prompt));
+                Toast.makeText(this,"ChatGPT 대화에 붙여넣으세요.",Toast.LENGTH_LONG).show();
+            }).setNegativeButton("취소",null).setPositiveButton("공유 앱 선택",(d,w)->{
                 android.content.Intent share=new android.content.Intent(android.content.Intent.ACTION_SEND);
                 share.setType("text/plain");share.putExtra(android.content.Intent.EXTRA_TEXT,prompt);
                 startActivity(android.content.Intent.createChooser(share,"ChatGPT로 공유"));
