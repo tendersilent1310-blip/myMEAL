@@ -50,7 +50,7 @@ final class MealAssistant {
         input.setTextSize(15);
         input.setTextColor(app.ink());
         input.setHintTextColor(app.accent());
-        input.setHint("식단을 기록하거나 물어보세요");
+        input.setHint(app.live.value("assistantHint"));
         input.setText(draft);
         input.setSelection(draft.length());
         input.setImeOptions(EditorInfo.IME_ACTION_SEND);
@@ -80,6 +80,7 @@ final class MealAssistant {
 
     private void submit() {
         String text=input.getText().toString().trim().replaceFirst("[?.!？]+$","").trim();
+        text=app.live.normalize(text);
         LocalDate date=app.day;
         for(String word:new String[]{"오늘","어제","내일"}) {
             if(text.startsWith(word)){
