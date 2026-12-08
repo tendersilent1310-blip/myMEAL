@@ -1,14 +1,19 @@
 {
   "schema": 1,
-  "version": "2026.12.08.2",
+  "version": "2026.12.08.3",
   "brand": "myMEAL",
-  "tabs": ["식단", "식단 만들기", "기록", "설정"],
-  "assistantHint": "식단을 기록하거나 물어보세요",
+  "tabs": [
+    "식단",
+    "식단 만들기",
+    "기록",
+    "설정"
+  ],
+  "assistantHint": "MyMeal에 메시지 보내기",
   "aliases": {
     "오늘 칼로리 합계 알려줘": "오늘 칼로리",
     "오늘 얼마나 먹었지": "오늘 칼로리",
     "단백질 더 먹어야 해": "오늘 남은 단백질",
     "지난주 요약": "최근 7일 요약"
   },
-  "home": "<style>:root{color-scheme:light dark}*{box-sizing:border-box}body{margin:0;background:#f2f5f1;color:#202920;font:16px sans-serif}main{padding:18px}h1{font-size:30px;letter-spacing:-1.5px;margin:0 0 18px}section{padding:20px;border-radius:20px;background:#deeddf}h2{font-size:17px;margin:0 0 12px}strong{font-size:32px}p{line-height:1.5}a{display:block;border-radius:14px;background:white;color:#246043;padding:14px;margin:8px 0;text-decoration:none;font-weight:600}small{font-size:13px}@media(prefers-color-scheme:dark){body{background:#101915;color:#eee}section{background:#233d30}a{background:#202c26;color:#aee5bf}}</style><main><h1>myMEAL</h1><section><h2>{{date}} · 섭취한 열량</h2><strong>{{kcal}} kcal</strong><p>단백질 {{protein}}g · 탄수화물 {{carbs}}g · 지방 {{fat}}g</p><small>하루 목표 {{goal}} kcal</small></section><p><a href='mymeal:plan'>식단 확인 및 기록하기 ›</a><a href='mymeal:create'>식단 만들기 ›</a><a href='mymeal:history'>섭취 기록 보기 ›</a><a href='mymeal:settings'>설정 및 백업 ›</a></p></main>"
+  "home": "<style>:root{color-scheme:light dark}*{box-sizing:border-box}body{margin:0;color:#172c23;background:#f5f8f4;font:16px sans-serif}main{min-height:98vh;display:flex;flex-direction:column;padding:20px}header{font-size:20px;font-weight:750;color:#286445}section{margin:auto 0;padding:32px 0}h1{font-size:clamp(25px,7vw,38px);letter-spacing:-1.4px;margin:0 0 12px}p{line-height:1.55;margin:4px 0}aside{margin-top:22px;color:#3b5e4b;font-size:15px}footer{font-size:14px;color:#436150}@media(prefers-color-scheme:dark){body{color:#edf6ed;background:#101915}header,aside,footer{color:#afe0bc}}</style><main><header>myMEAL</header><section><h1>무엇을 기록할까요?</h1><p>오늘 먹은 음식이나 궁금한 영양 정보를 입력하세요.</p><aside><p>“점심 닭안심 150g 먹었어”</p><p>“오늘 단백질 얼마나 남았어?”</p></aside></section><footer>{{date}} · 섭취 {{kcal}} / 목표 {{goal}} kcal</footer></main>"
 }
