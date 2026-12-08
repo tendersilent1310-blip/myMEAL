@@ -24,6 +24,7 @@ public class MainActivity extends Activity {
  void button(String s,Runnable r){Button b=new Button(this);b.setText(s);b.setAllCaps(false);b.setTextColor(accent());b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(surface()));root.addView(b);b.setOnClickListener(v->r.run());}
  String fmt(double x){return String.format(Locale.KOREA,"%.1f",x);}
 
+ private static final int HOME_TAB = 4;
  int tab=HOME_TAB; boolean[] expanded=new boolean[4]; boolean snack=false;
  int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
  int ink(){return dark()?0xffeeeeee:0xff202020;}
@@ -60,7 +61,6 @@ public class MainActivity extends Activity {
   root.addView(progress,new LinearLayout.LayoutParams(-1,dp(8)));
   label("단백질 "+fmt(totals[1])+"g · 탄수화물 "+fmt(totals[2])+"g · 지방 "+fmt(totals[3])+"g",14);
  }
- private static final int HOME_TAB = 4;
  private android.window.OnBackInvokedCallback backToHomeCallback;
 
  private void returnHome(){
