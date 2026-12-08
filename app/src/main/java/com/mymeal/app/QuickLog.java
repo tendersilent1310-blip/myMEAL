@@ -23,54 +23,35 @@ final class QuickLog {
         this.app = app;
     }
 
-    void open() {
-        EditText input = new EditText(app);
-        input.setHint("점심 닭안심 150g, 잡곡밥 200g");
-        AlertDialog dialog = new AlertDialog.Builder(app)
-                .setTitle("한 줄로 기록 · " + app.day)
-                .setMessage("끼니와 음식, 분량을 입력하세요. 음식 사전과 그날의 식단에서 찾습니다.")
-                .setView(input).setNegativeButton("취소", null).setPositiveButton("확인", null).create();
-        dialog.setOnShowListener(event -> dialog.getButton(-1).setOnClickListener(v -> {
-            String text = input.getText().toString().trim();
-            for (int meal = 0; meal < MealPlan.meals.length; meal++) {
-                String name = MealPlan.meals[meal];
-                if (text.startsWith(name)) {
-                    String foods = text.substring(name.length()).replaceFirst("^(으로|에)?[\\s:：]*", "")
-                            .replaceFirst("\\s*(먹었어요|먹었다|먹었어)[.!]?$", "").trim();
-                    preview(dialog, input, meal, foods);
-                    return;
-                }
-            }
-            input.setError("아침, 점심, 간식, 저녁 중 하나로 시작해 주세요.");
-        }));
-        dialog.show();
-    }
-
-    private void preview(AlertDialog entry, EditText input, int meal, String text) {
+    void preview(java.time.LocalDate date, int meal, String text, boolean estimate) {
         Map<String,String[]> lookup = new LinkedHashMap<>();
         for (String item : app.catalog()) addFood(lookup, item);
-        for (String item : app.activePlan(meal)) addFood(lookup, item);
+        for (int i=0; i<MealPlan.meals.length; i++) {
+            for (String item : MealPlan.activePlan(app.db,date,i)) addFood(lookup,item);
+        }
+        if (meal >= 0) for (String item : MealPlan.activePlan(app.db,date,meal)) addFood(lookup,item);
+        double[] totals = new double[4];
         JSONArray batch = new JSONArray();
         StringBuilder lines = new StringBuilder();
         for (String part : text.split("[,，\\n]", -1)) {
             Matcher match = FOOD.matcher(part.trim());
             if (!match.matches()) {
-                input.setError("음식마다 분량을 적고 쉼표로 구분해 주세요.");
+                app.assistant.reply("음식마다 분량을 적고 쉼표로 구분해 주세요.");
                 return;
             }
             String name = match.group(1).trim();
             String[] info = lookup.get(name.replace(" ", ""));
             if (info == null) {
-                input.setError("‘" + name + "’의 영양정보를 찾지 못했어요. 이름을 확인하거나 음식 기록에서 직접 입력해 주세요.");
+                app.assistant.reply("‘" + name + "’의 영양정보를 찾지 못했어요. 이름을 확인하거나 음식 기록에서 직접 입력해 주세요.");
                 return;
             }
             if ("ml".equalsIgnoreCase(match.group(3)) && !info[0].equals("우유")) {
-                input.setError("우유 외의 음식은 g으로 입력해 주세요.");
+                app.assistant.reply("우유 외의 음식은 g으로 입력해 주세요.");
                 return;
             }
             double grams = Double.parseDouble(match.group(2));
             if (grams <= 0 || grams > 10000) {
-                input.setError("분량은 0g보다 크고 10,000g 이하여야 합니다.");
+                app.assistant.reply("분량은 0g보다 크고 10,000g 이하여야 합니다.");
                 return;
             }
             double scale = grams / 100;
@@ -78,15 +59,27 @@ final class QuickLog {
                     Double.parseDouble(info[3])*scale, Double.parseDouble(info[4])*scale,
                     Double.parseDouble(info[5])*scale);
             batch.put(food);
+            int index=0;
+            for (String key : new String[]{"k","p","c","f"}) totals[index++] += food.optDouble(key);
             lines.append(info[0]).append("  ").append(match.group(2)).append("g · ")
                     .append(Math.round(food.optDouble("k"))).append(" kcal\n");
         }
-        new AlertDialog.Builder(app).setTitle(app.day + " · " + MealPlan.meals[meal])
+        if (estimate) {
+            app.assistant.finish("입력한 음식의 예상 영양 · " + app.nutrition(totals));
+            return;
+        }
+        if (meal < 0) {
+            new AlertDialog.Builder(app).setTitle("어느 끼니에 기록할까요?")
+                    .setItems(MealPlan.meals,(d,i)->preview(date,i,text,false)).show();
+            return;
+        }
+        new AlertDialog.Builder(app).setTitle(date + " · " + MealPlan.meals[meal])
                 .setMessage(lines.toString().trim()).setNegativeButton("수정", null)
                 .setPositiveButton("기록 저장", (d,w) -> {
+                    app.day=date;
                     JSONArray rows = app.rows(meal);
                     for (int i=0; i<batch.length(); i++) rows.put(batch.optJSONObject(i));
-                    entry.dismiss();
+                    app.assistant.finish(date+" "+MealPlan.meals[meal]+"에 음식 "+batch.length()+"개를 기록했어요.");
                     app.save(meal, rows);
                     Toast.makeText(app,"식단을 기록했어요.",Toast.LENGTH_SHORT).show();
                 }).show();
