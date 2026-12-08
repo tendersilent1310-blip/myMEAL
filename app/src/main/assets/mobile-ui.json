@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "version": "2026.12.08.1",
+  "brand": "myMEAL",
+  "tabs": ["식단", "식단 만들기", "기록", "설정"],
+  "assistantHint": "식단을 기록하거나 물어보세요",
+  "aliases": {
+    "오늘 얼마나 먹었지": "오늘 칼로리",
+    "단백질 더 먹어야 해": "오늘 남은 단백질",
+    "지난주 요약": "최근 7일 요약"
+  },
+  "home": "<style>:root{color-scheme:light dark}*{box-sizing:border-box}body{margin:0;background:#f2f5f1;color:#202920;font:16px sans-serif}main{padding:18px}h1{font-size:30px;letter-spacing:-1.5px;margin:0 0 18px}section{padding:20px;border-radius:20px;background:#deeddf}h2{font-size:17px;margin:0 0 12px}strong{font-size:32px}p{line-height:1.5}a{display:block;border-radius:14px;background:white;color:#246043;padding:14px;margin:8px 0;text-decoration:none;font-weight:600}small{font-size:13px}@media(prefers-color-scheme:dark){body{background:#101915;color:#eee}section{background:#233d30}a{background:#202c26;color:#aee5bf}}</style><main><h1>myMEAL</h1><section><h2>{{date}} · 섭취한 열량</h2><strong>{{kcal}} kcal</strong><p>단백질 {{protein}}g · 탄수화물 {{carbs}}g · 지방 {{fat}}g</p><small>하루 목표 {{goal}} kcal</small></section><p><a href='mymeal:plan'>식단 확인 및 기록하기 ›</a><a href='mymeal:create'>식단 만들기 ›</a><a href='mymeal:history'>섭취 기록 보기 ›</a><a href='mymeal:settings'>설정 및 백업 ›</a></p></main>"
+}
