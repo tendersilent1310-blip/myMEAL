@@ -24,7 +24,7 @@ public class MainActivity extends Activity {
  void button(String s,Runnable r){Button b=new Button(this);b.setText(s);b.setAllCaps(false);b.setTextColor(accent());b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(surface()));root.addView(b);b.setOnClickListener(v->r.run());}
  String fmt(double x){return String.format(Locale.KOREA,"%.1f",x);}
 
- int tab=4; boolean[] expanded=new boolean[4]; boolean snack=false;
+ int tab=HOME_TAB; boolean[] expanded=new boolean[4]; boolean snack=false;
  int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
  int ink(){return dark()?0xffeeeeee:0xff202020;}
  boolean dark(){return (getResources().getConfiguration().uiMode&48)==32;}
@@ -60,7 +60,33 @@ public class MainActivity extends Activity {
   root.addView(progress,new LinearLayout.LayoutParams(-1,dp(8)));
   label("단백질 "+fmt(totals[1])+"g · 탄수화물 "+fmt(totals[2])+"g · 지방 "+fmt(totals[3])+"g",14);
  }
- void render(){int oldY=currentScroll==null?0:currentScroll.getScrollY();LinearLayout shell=new LinearLayout(this);shell.setOrientation(1);shell.setBackgroundColor(bg());shell.setFitsSystemWindows(true);ScrollView scroll=new ScrollView(this);currentScroll=scroll;root=new LinearLayout(this);root.setOrientation(1);root.setPadding(dp(20),dp(12),dp(20),dp(20));scroll.addView(root);shell.addView(tab==4?live.home():scroll,new LinearLayout.LayoutParams(-1,0,1));LinearLayout nav=new LinearLayout(this);nav.setPadding(dp(8),dp(5),dp(8),dp(5));nav.setBackgroundColor(surface());for(int t:new int[]{4,0,1,2,3}){TextView v=new TextView(this);v.setText(t==4?"홈":live.tab(t));v.setTextColor(ink());v.setTextSize(13);v.setGravity(17);v.setPadding(0,dp(18),0,dp(18));if(tab==t){v.setTypeface(null,1);v.setTextColor(accent());v.setBackground(rounded(bg(),16));}nav.addView(v,new LinearLayout.LayoutParams(0,-2,1));v.setOnClickListener(w->{tab=t;currentScroll=null;render();});}assistant.attach(shell);shell.addView(nav);setContentView(shell);if(tab==4)return;scroll.post(()->scroll.scrollTo(0,oldY));TextView brand=label(live.value("brand"),28);brand.setTypeface(android.graphics.Typeface.create("sans-serif-medium",1));brand.setTextColor(accent());
+ private static final int HOME_TAB = 4;
+ private android.window.OnBackInvokedCallback backToHomeCallback;
+
+ private void returnHome(){
+  tab=HOME_TAB;
+  currentScroll=null;
+  render();
+ }
+
+ @Override public void onBackPressed(){
+  if(tab==HOME_TAB)super.onBackPressed();
+  else returnHome();
+ }
+
+ @android.annotation.TargetApi(33)
+ private void syncBackGesture(){
+  if(tab!=HOME_TAB && backToHomeCallback==null){
+   backToHomeCallback=this::returnHome;
+   getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+       android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,backToHomeCallback);
+  }else if(tab==HOME_TAB && backToHomeCallback!=null){
+   getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backToHomeCallback);
+   backToHomeCallback=null;
+  }
+ }
+
+ void render(){if(android.os.Build.VERSION.SDK_INT>=33)syncBackGesture();int oldY=currentScroll==null?0:currentScroll.getScrollY();LinearLayout shell=new LinearLayout(this);shell.setOrientation(1);shell.setBackgroundColor(bg());shell.setFitsSystemWindows(true);ScrollView scroll=new ScrollView(this);currentScroll=scroll;root=new LinearLayout(this);root.setOrientation(1);root.setPadding(dp(20),dp(12),dp(20),dp(20));scroll.addView(root);shell.addView(tab==4?live.home():scroll,new LinearLayout.LayoutParams(-1,0,1));LinearLayout nav=new LinearLayout(this);nav.setPadding(dp(8),dp(5),dp(8),dp(5));nav.setBackgroundColor(surface());for(int t:new int[]{4,0,1,2,3}){TextView v=new TextView(this);v.setText(t==4?"홈":live.tab(t));v.setTextColor(ink());v.setTextSize(13);v.setGravity(17);v.setPadding(0,dp(18),0,dp(18));if(tab==t){v.setTypeface(null,1);v.setTextColor(accent());v.setBackground(rounded(bg(),16));}nav.addView(v,new LinearLayout.LayoutParams(0,-2,1));v.setOnClickListener(w->{tab=t;currentScroll=null;render();});}assistant.attach(shell);shell.addView(nav);setContentView(shell);if(tab==4)return;scroll.post(()->scroll.scrollTo(0,oldY));TextView brand=label(live.value("brand"),28);brand.setTypeface(android.graphics.Typeface.create("sans-serif-medium",1));brand.setTextColor(accent());
  if(tab==3){label("설정",22);label("화면 버전 "+live.value("version"),14);reminderSettings();button("영양 목표 설정",()->goals());button("백업 내보내기",()->backup(false));button("백업 복원",()->backup(true));return;}
  if(tab==1){label("식단 만들기 · "+day,22);label("보유 재료로 계획을 구성하거나 직접 편집하세요.",14);button("재료 선택",()->ingredients());for(int m=0;m<4;m++){final int meal=m;button(meals[m]+" 계획 편집",()->planEdit(meal));}return;}
  LinearLayout date=new LinearLayout(this);link(date,"‹",()->{day=day.minusDays(1);render();});TextView dt=new TextView(this);dt.setText(day.toString());dt.setTextColor(ink());dt.setGravity(17);date.addView(dt,new LinearLayout.LayoutParams(0,dp(48),1));dt.setOnClickListener(v->new DatePickerDialog(this,(w,y,mo,d)->{day=LocalDate.of(y,mo+1,d);render();},day.getYear(),day.getMonthValue()-1,day.getDayOfMonth()).show());link(date,"›",()->{day=day.plusDays(1);render();});date.setBackground(rounded(surface(),16));root.addView(date);LinearLayout page=root;if(tab==2)button("ChatGPT에 식단 물어보기",()->new QuickLog(this).ask());root=card(page,dark()?0xff233d30:0xffdeeddf);
