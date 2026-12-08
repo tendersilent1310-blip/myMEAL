@@ -18,16 +18,70 @@ final class MealAssistant {
     private TextView response;
     private String draft;
     private String answer;
+    private final java.util.ArrayList<String> conversation;
+    private FrameLayout home;
+    private LinearLayout thread;
+    private ScrollView transcript;
+
 
     MealAssistant(MainActivity app, Bundle state) {
         this.app=app;
+        java.util.ArrayList<String> restored=state==null?null:state.getStringArrayList("conversation");
+        conversation=restored==null?new java.util.ArrayList<>():restored;
         draft=state==null?"":state.getString("assistantDraft","");
         answer=state==null?"":state.getString("assistantAnswer","");
     }
 
     void saveState(Bundle state) {
+        state.putStringArrayList("conversation",new java.util.ArrayList<>(conversation));
         state.putString("assistantDraft",input.getText().toString());
         state.putString("assistantAnswer",answer);
+    }
+
+    View home() {
+        home=new FrameLayout(app);
+        thread=null;
+        if(conversation.isEmpty())home.addView(app.live.home());
+        else showThread();
+        return home;
+    }
+
+    private void showThread() {
+        home.removeAllViews();
+        transcript=new ScrollView(app);
+        thread=new LinearLayout(app);
+        thread.setOrientation(LinearLayout.VERTICAL);
+        thread.setPadding(app.dp(16),app.dp(16),app.dp(16),app.dp(12));
+        transcript.addView(thread);
+        home.addView(transcript);
+        for(String message:conversation)addBubble(message);
+        transcript.post(()->transcript.fullScroll(View.FOCUS_DOWN));
+    }
+
+    private void addBubble(String entry) {
+        boolean mine=entry.charAt(0)=='U';
+        TextView bubble=new TextView(app);
+        bubble.setText(entry.substring(1));
+        bubble.setTextColor(app.ink());
+        bubble.setTextSize(16);
+        bubble.setTextIsSelectable(true);
+        bubble.setPadding(app.dp(14),app.dp(10),app.dp(14),app.dp(10));
+        bubble.setBackground(app.rounded(mine?(app.dark()?0xff263e32:0xffdeeddf):app.surface(),18));
+        LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(-2,-2);
+        layout.gravity=mine?android.view.Gravity.END:android.view.Gravity.START;
+        layout.setMargins(mine?app.dp(36):0,app.dp(5),mine?0:app.dp(36),app.dp(5));
+        thread.addView(bubble,layout);
+    }
+
+    private void remember(boolean mine,String text) {
+        String entry=(mine?"U":"A")+text;
+        conversation.add(entry);
+        if(conversation.size()>40)conversation.remove(0);
+        if(app.tab!=4 || home==null)return;
+        if(thread==null){showThread();return;}
+        if(thread.getChildCount()==40)thread.removeViewAt(0);
+        addBubble(entry);
+        transcript.post(()->transcript.fullScroll(View.FOCUS_DOWN));
     }
 
     void attach(LinearLayout shell) {
@@ -42,11 +96,16 @@ final class MealAssistant {
         response.setTextColor(app.accent());
         response.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         panel.addView(response);
-        reply(answer);
+        displayAnswer();
         LinearLayout bar=new LinearLayout(app);
+        bar.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        bar.setPadding(app.dp(12),app.dp(3),app.dp(4),app.dp(3));
+        bar.setBackground(app.rounded(app.bg(),24));
         panel.addView(bar);
         input=new EditText(app);
         input.setSingleLine(true);
+        input.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+        input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(800)});
         input.setTextSize(15);
         input.setTextColor(app.ink());
         input.setHintTextColor(app.accent());
@@ -56,8 +115,13 @@ final class MealAssistant {
         input.setImeOptions(EditorInfo.IME_ACTION_SEND);
         bar.addView(input,new LinearLayout.LayoutParams(0,-2,1));
         Button send=new Button(app);
-        send.setText("보내기");
-        bar.addView(send);
+        send.setText("↑");
+        send.setTextSize(22);
+        send.setContentDescription("메시지 보내기");
+        send.setMinWidth(0);send.setMinimumWidth(0);send.setPadding(0,0,0,0);
+        send.setBackground(app.rounded(app.accent(),24));
+        send.setTextColor(app.surface());
+        bar.addView(send,new LinearLayout.LayoutParams(app.dp(48),app.dp(48)));
         send.setOnClickListener(v->submit());
         input.setOnEditorActionListener((v,id,event)->{
             if(id==EditorInfo.IME_ACTION_SEND || (event!=null && event.getKeyCode()==KeyEvent.KEYCODE_ENTER && event.getAction()==KeyEvent.ACTION_UP)){
@@ -69,8 +133,13 @@ final class MealAssistant {
 
     void reply(String message) {
         answer=message;
-        response.setText(message);
-        response.setVisibility(message.isEmpty()?View.GONE:View.VISIBLE);
+        if(!message.isEmpty())remember(false,message);
+        displayAnswer();
+    }
+
+    private void displayAnswer(){
+        response.setText(answer);
+        response.setVisibility(answer.isEmpty() || app.tab==4?View.GONE:View.VISIBLE);
     }
 
     void finish(String message) {
@@ -79,6 +148,9 @@ final class MealAssistant {
     }
 
     private void submit() {
+        String raw=input.getText().toString().trim();
+        if(raw.isEmpty())return;
+        remember(true,raw);
         String text=input.getText().toString().trim().replaceFirst("[?.!？]+$","").trim();
         text=app.live.normalize(text);
         LocalDate date=app.day;
