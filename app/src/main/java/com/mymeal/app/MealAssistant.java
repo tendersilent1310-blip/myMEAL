@@ -167,6 +167,13 @@ final class MealAssistant {
             meal=java.util.Arrays.asList(MealPlan.meals).indexOf(prefix.group(1));
             text=text.substring(prefix.end()).trim();
         }
+        String question=text.replaceAll("\\s+","");
+        boolean planned=question.matches("(?:(?:뭐|뭘|무엇을)먹(?:었어야|어야|기로)(?:했지|했어|하지|해|했더라|돼|되지|했나요|하나요)|(?:식단|메뉴|계획)(?:이|은|는|가)?(?:뭐야|뭐지|뭐였지|뭔가요|알려줘|보여줘)?)");
+        boolean logged=question.matches("(?:(?:내가)?(?:뭐|뭘|무엇을)먹(?:었지|었어|었더라|었나요|었는지알려줘)|(?:섭취)?기록(?:보여줘|알려줘)?)");
+        if((meal>=0 || question.startsWith("뭐") || question.startsWith("뭘")) && (planned || logged)){
+            describeMeals(date,meal,planned);
+            return;
+        }
         Matcher energy=ENERGY.matcher(text);
         boolean nutrition=energy.find();
         if(text.matches(".*(주간|일주일|최근 한 주|최근 7일).*")){
@@ -196,6 +203,29 @@ final class MealAssistant {
             reply("음식과 분량을 함께 적어 주세요. 예를 들어 ‘점심 닭안심 150g 먹었어’처럼요.");return;
         }
         reply(HELP);
+    }
+
+    private void describeMeals(LocalDate date,int meal,boolean planned) {
+        StringBuilder result=new StringBuilder(date.toString()).append(planned?" 식단 계획":" 실제 섭취 기록");
+        for(int i=0;i<MealPlan.meals.length;i++){
+            if(meal>=0 && meal!=i)continue;
+            java.util.List<String> items=new java.util.ArrayList<>();
+            if(planned){
+                for(String line:MealPlan.activePlan(app.db,date,i)){
+                    String[] fields=line.split("\\|");
+                    if(fields.length==6)items.add(fields[0]+" "+fields[1]+"g");
+                }
+            }else{
+                org.json.JSONArray rows=app.rows(date,i);
+                for(int j=0;j<rows.length();j++){
+                    org.json.JSONObject row=rows.optJSONObject(j);
+                    if(row!=null)items.add(row.optString("name")+" "+app.fmt(row.optDouble("g"))+"g");
+                }
+            }
+            result.append("\n").append(MealPlan.meals[i]).append(" · ");
+            result.append(items.isEmpty()?(planned?"계획된 음식이 없어요.":"기록된 음식이 없어요."):String.join(", ",items));
+        }
+        finish(result.toString());
     }
 
     private void summary(LocalDate date,int meal,String query) {

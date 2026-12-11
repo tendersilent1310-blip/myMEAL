@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "2026.12.08.3",
+  "version": "2026.12.11.1",
   "brand": "myMEAL",
   "tabs": [
     "식단",
@@ -13,7 +13,23 @@
     "오늘 칼로리 합계 알려줘": "오늘 칼로리",
     "오늘 얼마나 먹었지": "오늘 칼로리",
     "단백질 더 먹어야 해": "오늘 남은 단백질",
-    "지난주 요약": "최근 7일 요약"
+    "지난주 요약": "최근 7일 요약",
+    "오늘 아침 뭐먹었어야 했지": "오늘 아침 식단 보여줘",
+    "오늘 아침 뭐 먹었어야 했지": "오늘 아침 식단 보여줘",
+    "오늘 아침 뭐 먹었지": "오늘 아침 기록 보여줘",
+    "오늘 아침 뭐먹었지": "오늘 아침 기록 보여줘",
+    "오늘 점심 뭐먹었어야 했지": "오늘 점심 식단 보여줘",
+    "오늘 점심 뭐 먹었어야 했지": "오늘 점심 식단 보여줘",
+    "오늘 점심 뭐 먹었지": "오늘 점심 기록 보여줘",
+    "오늘 점심 뭐먹었지": "오늘 점심 기록 보여줘",
+    "오늘 간식 뭐먹었어야 했지": "오늘 간식 식단 보여줘",
+    "오늘 간식 뭐 먹었어야 했지": "오늘 간식 식단 보여줘",
+    "오늘 간식 뭐 먹었지": "오늘 간식 기록 보여줘",
+    "오늘 간식 뭐먹었지": "오늘 간식 기록 보여줘",
+    "오늘 저녁 뭐먹었어야 했지": "오늘 저녁 식단 보여줘",
+    "오늘 저녁 뭐 먹었어야 했지": "오늘 저녁 식단 보여줘",
+    "오늘 저녁 뭐 먹었지": "오늘 저녁 기록 보여줘",
+    "오늘 저녁 뭐먹었지": "오늘 저녁 기록 보여줘"
   },
   "home": "<style>:root{color-scheme:light dark}*{box-sizing:border-box}body{margin:0;color:#172c23;background:#f5f8f4;font:16px sans-serif}main{min-height:98vh;display:flex;flex-direction:column;padding:20px}header{font-size:20px;font-weight:750;color:#286445}section{margin:auto 0;padding:32px 0}h1{font-size:clamp(25px,7vw,38px);letter-spacing:-1.4px;margin:0 0 12px}p{line-height:1.55;margin:4px 0}aside{margin-top:22px;color:#3b5e4b;font-size:15px}footer{font-size:14px;color:#436150}@media(prefers-color-scheme:dark){body{color:#edf6ed;background:#101915}header,aside,footer{color:#afe0bc}}</style><main><header>myMEAL</header><section><h1>무엇을 기록할까요?</h1><p>오늘 먹은 음식이나 궁금한 영양 정보를 입력하세요.</p><aside><p>“점심 닭안심 150g 먹었어”</p><p>“오늘 단백질 얼마나 남았어?”</p></aside></section><footer>{{date}} · 섭취 {{kcal}} / 목표 {{goal}} kcal</footer></main>"
 }
